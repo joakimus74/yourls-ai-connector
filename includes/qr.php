@@ -74,10 +74,7 @@ function aic_handle_qr(): array
         return aic_error(400, 'Format must be svg or png.');
     }
     $style = strtolower(aic_request_string('style', 40));
-    if ($style === '') {
-        $style = 'default';
-    }
-    if (!preg_match('/^[a-z0-9][a-z0-9_-]{0,40}$/', $style)) {
+    if ($style !== '' && !preg_match('/^[a-z0-9][a-z0-9_-]{0,40}$/', $style)) {
         return aic_error(400, 'The style name is not valid.');
     }
     $scale = (int) aic_request_string('scale', 2);
@@ -109,7 +106,7 @@ function aic_handle_qr(): array
     ];
     $rendered = yourls_apply_filter('ai_connector_qr_render', null, $context);
     if (!is_array($rendered) || !isset($rendered['body'], $rendered['mime'])) {
-        if ($style !== 'default') {
+        if ($style !== '' && $style !== 'default') {
             return aic_error(400, 'Unknown QR style. Installed styles: ' . implode(', ', array_keys(aic_qr_styles())) . '.');
         }
         $rendered = aic_render_default_qr($shorturl, $format, $scale, $margin, $ecc, $keyword);
@@ -131,7 +128,7 @@ function aic_handle_qr(): array
         'qr' => [
             'keyword' => $keyword,
             'shorturl' => $shorturl,
-            'style' => $style,
+            'style' => isset($rendered['style']) ? (string) $rendered['style'] : ($style !== '' ? $style : 'default'),
             'format' => $mime === 'image/png' ? 'png' : 'svg',
             'mime' => $mime,
             'filename' => aic_plain_text($filename, 80),

@@ -86,6 +86,11 @@ describe("MCP tools", () => {
       assert.equal(byName.get("delete_url")?.annotations?.destructiveHint, true);
       assert.equal(byName.get("shorten_url")?.annotations?.destructiveHint, false);
       assert.equal(byName.get("install_plugin")?.annotations?.destructiveHint, true);
+      assert.equal(byName.get("list_qr_styles")?.annotations?.readOnlyHint, true);
+      assert.equal(byName.get("create_qr_style")?.annotations?.readOnlyHint, false);
+      assert.equal(byName.get("create_qr_style")?.annotations?.destructiveHint, false);
+      assert.equal(byName.get("delete_qr_style")?.annotations?.destructiveHint, true);
+      assert.match(byName.get("create_qr_code")?.description ?? "", /list_qr_styles/);
       assert.equal(byName.get("uninstall_plugin")?.annotations?.idempotentHint, true);
       assert.equal(byName.get("ext_affiliate_route")?.annotations?.readOnlyHint, false);
       assert.equal(byName.get("ext_affiliate_route")?.annotations?.destructiveHint, false);

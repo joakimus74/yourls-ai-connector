@@ -48,6 +48,13 @@ const BUILTIN_ACTIONS = new Set([
   "plugin-deactivate",
   "plugin-uninstall",
   "capabilities",
+  "list-qr-styles",
+  "get-qr-style",
+  "create-qr-style",
+  "update-qr-style",
+  "delete-qr-style",
+  "set-default-qr-style",
+  "set-link-qr-style",
 ]);
 
 type ToolContent = { type: "text"; text: string };
@@ -190,11 +197,11 @@ function registerBuiltinTools(server: McpServer, client: YourlsClient): void {
     {
       title: "Create QR code",
       description:
-        "Build a QR code for an existing short URL. SVG works everywhere; PNG needs GD. The style argument is reserved for a future QR-style plugin. Read-only.",
+        "Build a QR code for an existing short URL. SVG works everywhere; PNG needs GD. style names come from list_qr_styles. If style is omitted, the QR Styles plugin uses the link's style, then its default style. Plain leaves the code black on white. Read-only.",
       inputSchema: {
         keyword: z.string().describe("Existing keyword."),
         format: z.enum(["svg", "png"]).optional().describe("Default svg."),
-        style: z.string().optional().describe("Named style. Only default is built in until a style plugin registers more."),
+        style: z.string().optional().describe("Style id from list_qr_styles, such as plain, jus, or helsingborg."),
         scale: z.number().int().min(1).max(12).optional(),
         margin: z.number().int().min(2).max(8).optional().describe("Quiet zone in modules. Default 4."),
         ecc: z.enum(["L", "M", "Q", "H"]).optional().describe("Error correction. Default M."),
@@ -203,6 +210,8 @@ function registerBuiltinTools(server: McpServer, client: YourlsClient): void {
     },
     async ({ format, ...rest }) => run(client, "qr", { ...rest, image: format }),
   );
+
+  registerQrStyleTools(server, client);
 
   server.registerTool(
     "list_plugins",
@@ -359,6 +368,105 @@ function registerBuiltinTools(server: McpServer, client: YourlsClient): void {
       }
       return run(client, action, { ...extra, confirm_token, confirm_phrase });
     },
+  );
+}
+
+function registerQrStyleTools(server: McpServer, client: YourlsClient): void {
+  const colors = {
+    name: z.string().describe("Style id. Letters, numbers, and hyphens."),
+    label: z.string().describe("Name shown to people."),
+    module: z.string().describe("Module colour as hex, such as #1b365d."),
+    background: z.string().describe("Background colour as hex."),
+    eye: z.string().optional().describe("Finder eye colour. Defaults to the module colour."),
+    shape: z.enum(["square", "rounded", "dot"]).optional(),
+    margin: z.number().int().min(2).max(8).optional().describe("Quiet zone in modules."),
+    description: z.string().optional(),
+    logo_svg: z.string().optional().describe("Optional centre logo as SVG. Scripts are stripped. A logo forces error correction H."),
+  };
+  server.registerTool(
+    "list_qr_styles",
+    {
+      title: "List QR styles",
+      description: "List Plain, JUS, Helsingborg, and custom QR styles, with contrast ratios. Read-only.",
+      inputSchema: {},
+      annotations: { ...READ, title: "List QR styles" },
+    },
+    async () => run(client, "list-qr-styles", {}),
+  );
+  server.registerTool(
+    "get_qr_style",
+    {
+      title: "Get QR style",
+      description: "Read one QR style, including whether its contrast is at least 7:1. Read-only.",
+      inputSchema: { name: z.string() },
+      annotations: { ...READ, title: "Get QR style" },
+    },
+    async ({ name }) => run(client, "get-qr-style", { name }),
+  );
+  server.registerTool(
+    "create_qr_style",
+    {
+      title: "Create QR style",
+      description: "Create a custom QR style. The plugin refuses to save it when module or eye contrast against the background is below 7:1.",
+      inputSchema: colors,
+      annotations: { ...CREATE, title: "Create QR style" },
+    },
+    async (args) => run(client, "create-qr-style", args),
+  );
+  server.registerTool(
+    "update_qr_style",
+    {
+      title: "Update QR style",
+      description: "Replace a custom QR style. Built-in colours cannot be changed. Contrast below 7:1 is refused. Sending logo_svg to a built-in style replaces only its logo.",
+      inputSchema: colors,
+      annotations: { ...OVERWRITE, title: "Update QR style" },
+    },
+    async (args) => run(client, "update-qr-style", args),
+  );
+  server.registerTool(
+    "delete_qr_style",
+    {
+      title: "Delete QR style",
+      description: "Delete a custom QR style. Built-in styles cannot be deleted.",
+      inputSchema: { name: z.string() },
+      annotations: { ...OVERWRITE, title: "Delete QR style" },
+    },
+    async ({ name }) => run(client, "delete-qr-style", { name }),
+  );
+  server.registerTool(
+    "set_default_qr_style",
+    {
+      title: "Set default QR style",
+      description: "Set the style used when a short link has no style of its own. Plain keeps codes black on white.",
+      inputSchema: { name: z.string() },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+        title: "Set default QR style",
+      },
+    },
+    async ({ name }) => run(client, "set-default-qr-style", { name }),
+  );
+  server.registerTool(
+    "set_link_qr_style",
+    {
+      title: "Set link QR style",
+      description: "Choose the QR style for one keyword. Send an empty style to clear it and fall back to the default.",
+      inputSchema: {
+        keyword: z.string(),
+        style: z.string().optional().describe("Style id, or empty to clear."),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+        title: "Set link QR style",
+      },
+    },
+    async (args) => run(client, "set-link-qr-style", args),
   );
 }
 

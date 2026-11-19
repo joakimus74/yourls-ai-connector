@@ -1,0 +1,17 @@
+{
+  "name": "yourls/ai-connector",
+  "description": "YOURLS plugin that adds the API actions an AI assistant needs: update, delete, search, QR codes, and a locked-down plugin installer.",
+  "license": "MIT",
+  "type": "yourls-plugin",
+  "require": {
+    "php": ">=8.1",
+    "ext-json": "*",
+    "chillerlan/php-qrcode": "^5.0"
+  },
+  "config": {
+    "sort-packages": true,
+    "platform": {
+      "php": "8.1.0"
+    }
+  }
+}

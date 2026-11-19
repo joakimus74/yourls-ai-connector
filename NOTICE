@@ -1,0 +1,7 @@
+AI Connector
+Copyright (c) 2026 YOURLS AI Connector contributors
+Licensed under the MIT License. See the LICENSE file in the repository root.
+
+This plugin vendors chillerlan/php-qrcode and chillerlan/php-settings-container,
+both licensed under the MIT License. Their license texts are in
+vendor/chillerlan/php-qrcode/LICENSE and vendor/chillerlan/php-settings-container/LICENSE.

@@ -86,6 +86,8 @@ const BUILTIN_ACTIONS = new Set([
   "create-recovery-codes",
   "confirm-recovery-saved",
   "create-passkey-link",
+  "get-login-order",
+  "set-login-order",
   "list-oidc-providers",
   "list-oidc-links",
   "unlink-oidc",
@@ -784,6 +786,29 @@ function registerPasskeyTools(server: McpServer, client: YourlsClient): void {
       annotations: { ...CREATE, title: "Create passkey link" },
     },
     async () => run(client, "create-passkey-link", {}),
+  );
+  server.registerTool(
+    "get_login_order",
+    {
+      title: "Get login order",
+      description: "Read the login page order. Passkey is first unless an admin changed it. Read-only.",
+      inputSchema: {},
+      annotations: { ...READ, title: "Get login order" },
+    },
+    async () => run(client, "get-login-order", {}),
+  );
+  server.registerTool(
+    "set_login_order",
+    {
+      title: "Set login order",
+      description:
+        "Set the login page order. Pass passkey, external, and password once each. The default is passkey, then external accounts, then the password form. Needs user approval.",
+      inputSchema: {
+        order: z.string().describe("Comma-separated order, for example passkey,external,password."),
+      },
+      annotations: { ...setting, title: "Set login order" },
+    },
+    async ({ order }) => run(client, "set-login-order", { order }),
   );
 }
 

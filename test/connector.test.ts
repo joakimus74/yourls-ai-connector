@@ -104,6 +104,9 @@ describe("MCP tools", () => {
       assert.equal(byName.get("revoke_passkey")?.annotations?.destructiveHint, true);
       assert.equal(byName.get("set_password_login")?.annotations?.readOnlyHint, false);
       assert.match(byName.get("set_password_login")?.description ?? "", /cannot be turned off/);
+      assert.equal(byName.get("get_login_order")?.annotations?.readOnlyHint, true);
+      assert.equal(byName.get("set_login_order")?.annotations?.destructiveHint, false);
+      assert.match(byName.get("set_login_order")?.description ?? "", /passkey, then external accounts, then the password form/);
       assert.match(byName.get("create_recovery_codes")?.description ?? "", /Never read the file into the chat/);
       assert.equal(byName.get("list_oidc_providers")?.annotations?.readOnlyHint, true);
       assert.match(byName.get("list_oidc_providers")?.description ?? "", /Secrets are not included/);

@@ -105,6 +105,11 @@ describe("MCP tools", () => {
       assert.equal(byName.get("set_password_login")?.annotations?.readOnlyHint, false);
       assert.match(byName.get("set_password_login")?.description ?? "", /cannot be turned off/);
       assert.match(byName.get("create_recovery_codes")?.description ?? "", /Never read the file into the chat/);
+      assert.equal(byName.get("list_oidc_providers")?.annotations?.readOnlyHint, true);
+      assert.match(byName.get("list_oidc_providers")?.description ?? "", /Secrets are not included/);
+      assert.equal(byName.get("unlink_oidc_identity")?.annotations?.destructiveHint, true);
+      assert.equal(byName.get("set_oidc_provider")?.annotations?.destructiveHint, false);
+      assert.match(byName.get("set_oidc_provider")?.description ?? "", /lock the admin out/);
       assert.equal(byName.get("confirm_recovery_codes_saved")?.annotations?.readOnlyHint, false);
       assert.equal(byName.get("confirm_recovery_codes_saved")?.annotations?.destructiveHint, false);
       assert.match(byName.get("create_qr_code")?.description ?? "", /list_qr_styles/);

@@ -86,6 +86,12 @@ const BUILTIN_ACTIONS = new Set([
   "create-recovery-codes",
   "confirm-recovery-saved",
   "create-passkey-link",
+  "list-oidc-providers",
+  "list-oidc-links",
+  "unlink-oidc",
+  "add-oidc-allow",
+  "remove-oidc-allow",
+  "set-oidc-provider",
 ]);
 
 type ToolContent = { type: "text"; text: string };
@@ -246,6 +252,7 @@ function registerBuiltinTools(server: McpServer, client: YourlsClient): void {
   registerAffiliateTools(server, client);
   registerFrontTools(server, client);
   registerPasskeyTools(server, client);
+  registerOidcTools(server, client);
 
   server.registerTool(
     "list_plugins",
@@ -733,7 +740,7 @@ function registerPasskeyTools(server: McpServer, client: YourlsClient): void {
     {
       title: "Set password login",
       description:
-        "Turn the normal password form on or off. It cannot be turned off until a passkey exists. A config.php constant can force it back on. Needs user approval.",
+        "Turn the normal password form on or off. It cannot be turned off until a passkey or a linked external identity exists. A config.php constant can force it back on. Needs user approval.",
       inputSchema: { enabled: z.enum(["0", "1"]).describe("1 keeps password sign-in. 0 turns it off.") },
       annotations: { ...setting, title: "Set password login" },
     },
@@ -777,6 +784,84 @@ function registerPasskeyTools(server: McpServer, client: YourlsClient): void {
       annotations: { ...CREATE, title: "Create passkey link" },
     },
     async () => run(client, "create-passkey-link", {}),
+  );
+}
+
+function registerOidcTools(server: McpServer, client: YourlsClient): void {
+  const setting = {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  } as const;
+  server.registerTool(
+    "list_oidc_providers",
+    {
+      title: "List external providers",
+      description: "List Google, Microsoft, Apple, GitHub, and custom providers, whether each is configured, and the redirect URI. Secrets are not included. Read-only.",
+      inputSchema: {},
+      annotations: { ...READ, title: "List external providers" },
+    },
+    async () => run(client, "list-oidc-providers", {}),
+  );
+  server.registerTool(
+    "list_oidc_links",
+    {
+      title: "List linked identities",
+      description: "List external identities linked to YOURLS users. Read-only.",
+      inputSchema: {},
+      annotations: { ...READ, title: "List linked identities" },
+    },
+    async () => run(client, "list-oidc-links", {}),
+  );
+  server.registerTool(
+    "unlink_oidc_identity",
+    {
+      title: "Unlink identity",
+      description: "Unlink one external identity. Refused when that would remove the last way to sign in.",
+      inputSchema: { id: z.string().describe("Link id from list_oidc_links.") },
+      annotations: { ...OVERWRITE, title: "Unlink identity" },
+    },
+    async ({ id }) => run(client, "unlink-oidc", { id }),
+  );
+  server.registerTool(
+    "add_oidc_allow",
+    {
+      title: "Add allowlist entry",
+      description: "Allow a provider subject, or a verified email, to sign in as an existing YOURLS user. Unverified email is never accepted. Needs user approval.",
+      inputSchema: {
+        provider: z.string(),
+        user: z.string().describe("Existing YOURLS username. This does not create a user."),
+        subject: z.string().optional(),
+        email: z.string().optional().describe("Used only when the provider says the email is verified."),
+      },
+      annotations: { ...setting, idempotentHint: false, title: "Add allowlist entry" },
+    },
+    async (args) => run(client, "add-oidc-allow", args),
+  );
+  server.registerTool(
+    "remove_oidc_allow",
+    {
+      title: "Remove allowlist entry",
+      description: "Remove one allowlist entry. Refused when that would remove the last way to sign in.",
+      inputSchema: { id: z.string() },
+      annotations: { ...OVERWRITE, title: "Remove allowlist entry" },
+    },
+    async ({ id }) => run(client, "remove-oidc-allow", { id }),
+  );
+  server.registerTool(
+    "set_oidc_provider",
+    {
+      title: "Enable or disable a provider",
+      description:
+        "Turn a provider on or off. It cannot be enabled until its secret is configured, and it cannot be disabled when that would lock the admin out. Needs user approval.",
+      inputSchema: {
+        provider: z.string(),
+        enabled: z.enum(["0", "1"]),
+      },
+      annotations: { ...setting, title: "Enable or disable a provider" },
+    },
+    async ({ provider, enabled }) => run(client, "set-oidc-provider", { provider, enabled }),
   );
 }
 

@@ -107,6 +107,10 @@ describe("MCP tools", () => {
       assert.equal(byName.get("get_login_order")?.annotations?.readOnlyHint, true);
       assert.equal(byName.get("set_login_order")?.annotations?.destructiveHint, false);
       assert.match(byName.get("set_login_order")?.description ?? "", /passkey, then external accounts, then the password form/);
+      assert.equal(byName.get("list_link_checks")?.annotations?.readOnlyHint, true);
+      assert.equal(byName.get("run_link_check")?.annotations?.destructiveHint, false);
+      assert.equal(byName.get("update_link_target")?.annotations?.destructiveHint, true);
+      assert.equal(byName.get("accept_link_redirect")?.annotations?.readOnlyHint, false);
       assert.match(byName.get("create_recovery_codes")?.description ?? "", /Never read the file into the chat/);
       assert.equal(byName.get("list_oidc_providers")?.annotations?.readOnlyHint, true);
       assert.match(byName.get("list_oidc_providers")?.description ?? "", /Secrets are not included/);

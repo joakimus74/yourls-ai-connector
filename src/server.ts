@@ -94,6 +94,12 @@ const BUILTIN_ACTIONS = new Set([
   "add-oidc-allow",
   "remove-oidc-allow",
   "set-oidc-provider",
+  "run-link-check",
+  "list-link-checks",
+  "get-link-status",
+  "ignore-link-check",
+  "update-link-target",
+  "accept-link-redirect",
 ]);
 
 type ToolContent = { type: "text"; text: string };
@@ -255,6 +261,7 @@ function registerBuiltinTools(server: McpServer, client: YourlsClient): void {
   registerFrontTools(server, client);
   registerPasskeyTools(server, client);
   registerOidcTools(server, client);
+  registerLinkTools(server, client);
 
   server.registerTool(
     "list_plugins",
@@ -887,6 +894,78 @@ function registerOidcTools(server: McpServer, client: YourlsClient): void {
       annotations: { ...setting, title: "Enable or disable a provider" },
     },
     async ({ provider, enabled }) => run(client, "set-oidc-provider", { provider, enabled }),
+  );
+}
+
+function registerLinkTools(server: McpServer, client: YourlsClient): void {
+  const setting = {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  } as const;
+  server.registerTool(
+    "run_link_check",
+    {
+      title: "Run link check",
+      description: "Check one short link, or the next batch when keyword is omitted. A full run resumes across calls. Needs user approval.",
+      inputSchema: { keyword: z.string().optional().describe("Short keyword. Omit to check the next batch.") },
+      annotations: { ...setting, idempotentHint: false, title: "Run link check" },
+    },
+    async ({ keyword }) => run(client, "run-link-check", { keyword }),
+  );
+  server.registerTool(
+    "list_link_checks",
+    {
+      title: "List link checks",
+      description: "List link check results. Use status broken, redirected, or unverified for the main queues. Read-only.",
+      inputSchema: { status: z.string().optional() },
+      annotations: { ...READ, title: "List link checks" },
+    },
+    async ({ status }) => run(client, "list-link-checks", { status }),
+  );
+  server.registerTool(
+    "get_link_status",
+    {
+      title: "Get link status",
+      description: "Read the stored check for one short link. Read-only.",
+      inputSchema: { keyword: z.string() },
+      annotations: { ...READ, title: "Get link status" },
+    },
+    async ({ keyword }) => run(client, "get-link-status", { keyword }),
+  );
+  server.registerTool(
+    "ignore_link_check",
+    {
+      title: "Ignore link check",
+      description: "Ignore a short link, or set ignored to 0 to check it again. Needs user approval.",
+      inputSchema: {
+        keyword: z.string(),
+        ignored: z.enum(["0", "1"]).describe("1 ignores the link. 0 checks it again."),
+      },
+      annotations: { ...setting, title: "Ignore link check" },
+    },
+    async (args) => run(client, "ignore-link-check", args),
+  );
+  server.registerTool(
+    "update_link_target",
+    {
+      title: "Update link target",
+      description: "Replace the target URL of a short link. This changes where the short link sends people and needs approval.",
+      inputSchema: { keyword: z.string(), url: z.string().describe("New public http or https URL.") },
+      annotations: { ...OVERWRITE, idempotentHint: false, title: "Update link target" },
+    },
+    async (args) => run(client, "update-link-target", args),
+  );
+  server.registerTool(
+    "accept_link_redirect",
+    {
+      title: "Accept permanent redirect",
+      description: "Replace the target with the stored permanent final URL. This changes where the short link sends people and needs approval.",
+      inputSchema: { keyword: z.string() },
+      annotations: { ...OVERWRITE, idempotentHint: false, title: "Accept permanent redirect" },
+    },
+    async ({ keyword }) => run(client, "accept-link-redirect", { keyword }),
   );
 }
 

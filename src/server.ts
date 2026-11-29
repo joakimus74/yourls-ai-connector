@@ -68,6 +68,12 @@ const BUILTIN_ACTIONS = new Set([
   "delete-theme",
   "get-front-page",
   "set-front-page",
+  "list-passkeys",
+  "revoke-passkey",
+  "rename-passkey",
+  "set-password-login",
+  "create-recovery-codes",
+  "create-passkey-link",
 ]);
 
 type ToolContent = { type: "text"; text: string };
@@ -227,6 +233,7 @@ function registerBuiltinTools(server: McpServer, client: YourlsClient): void {
   registerQrStyleTools(server, client);
   registerAffiliateTools(server, client);
   registerFrontTools(server, client);
+  registerPasskeyTools(server, client);
 
   server.registerTool(
     "list_plugins",
@@ -663,6 +670,76 @@ function registerFrontTools(server: McpServer, client: YourlsClient): void {
       annotations: { ...setting, title: "Set front page" },
     },
     async (args) => run(client, "set-front-page", args),
+  );
+}
+
+function registerPasskeyTools(server: McpServer, client: YourlsClient): void {
+  const setting = {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  } as const;
+  server.registerTool(
+    "list_passkeys",
+    {
+      title: "List passkeys",
+      description: "List passkeys for the signed-in account. Recovery codes are not included. Read-only.",
+      inputSchema: {},
+      annotations: { ...READ, title: "List passkeys" },
+    },
+    async () => run(client, "list-passkeys", {}),
+  );
+  server.registerTool(
+    "revoke_passkey",
+    {
+      title: "Revoke passkey",
+      description: "Revoke one passkey. Refused when it is the last passkey and password sign-in is off.",
+      inputSchema: { id: z.string().describe("Passkey id from list_passkeys.") },
+      annotations: { ...OVERWRITE, title: "Revoke passkey" },
+    },
+    async ({ id }) => run(client, "revoke-passkey", { id }),
+  );
+  server.registerTool(
+    "rename_passkey",
+    {
+      title: "Rename passkey",
+      description: "Rename one passkey. Needs user approval.",
+      inputSchema: { id: z.string(), name: z.string() },
+      annotations: { ...setting, title: "Rename passkey" },
+    },
+    async (args) => run(client, "rename-passkey", args),
+  );
+  server.registerTool(
+    "set_password_login",
+    {
+      title: "Set password login",
+      description:
+        "Turn the normal password form on or off. It cannot be turned off until a passkey exists. A config.php constant can force it back on. Needs user approval.",
+      inputSchema: { enabled: z.enum(["0", "1"]).describe("1 keeps password sign-in. 0 turns it off.") },
+      annotations: { ...setting, title: "Set password login" },
+    },
+    async ({ enabled }) => run(client, "set-password-login", { enabled }),
+  );
+  server.registerTool(
+    "create_recovery_codes",
+    {
+      title: "Create recovery codes",
+      description: "Replace recovery codes and return the new ones once. Previous codes stop working. Show them to the user immediately.",
+      inputSchema: {},
+      annotations: { ...OVERWRITE, title: "Create recovery codes" },
+    },
+    async () => run(client, "create-recovery-codes", {}),
+  );
+  server.registerTool(
+    "create_passkey_link",
+    {
+      title: "Create passkey link",
+      description: "Return a one-time browser link for registering a passkey. The link is shown only once and expires in 15 minutes. Needs user approval.",
+      inputSchema: {},
+      annotations: { ...CREATE, title: "Create passkey link" },
+    },
+    async () => run(client, "create-passkey-link", {}),
   );
 }
 

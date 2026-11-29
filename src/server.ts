@@ -407,7 +407,7 @@ function registerQrStyleTools(server: McpServer, client: YourlsClient): void {
     "create_qr_style",
     {
       title: "Create QR style",
-      description: "Create a custom QR style. The plugin refuses to save it when module or eye contrast against the background is below 7:1.",
+      description: "Create a custom QR style. The plugin refuses to save it when module, eye, or logo contrast against the background is below 7:1.",
       inputSchema: colors,
       annotations: { ...CREATE, title: "Create QR style" },
     },
@@ -417,7 +417,7 @@ function registerQrStyleTools(server: McpServer, client: YourlsClient): void {
     "update_qr_style",
     {
       title: "Update QR style",
-      description: "Replace a custom QR style. Built-in colours cannot be changed. Contrast below 7:1 is refused. Sending logo_svg to a built-in style replaces only its logo.",
+      description: "Replace a custom QR style. Built-in colours cannot be changed. Contrast below 7:1 is refused, including a logo colour. Sending logo_svg to a built-in style replaces only its logo.",
       inputSchema: colors,
       annotations: { ...OVERWRITE, title: "Update QR style" },
     },

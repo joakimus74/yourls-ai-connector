@@ -104,6 +104,9 @@ describe("MCP tools", () => {
       assert.equal(byName.get("revoke_passkey")?.annotations?.destructiveHint, true);
       assert.equal(byName.get("set_password_login")?.annotations?.readOnlyHint, false);
       assert.match(byName.get("set_password_login")?.description ?? "", /cannot be turned off/);
+      assert.match(byName.get("create_recovery_codes")?.description ?? "", /Never read the file into the chat/);
+      assert.equal(byName.get("confirm_recovery_codes_saved")?.annotations?.readOnlyHint, false);
+      assert.equal(byName.get("confirm_recovery_codes_saved")?.annotations?.destructiveHint, false);
       assert.match(byName.get("create_qr_code")?.description ?? "", /list_qr_styles/);
       assert.equal(byName.get("uninstall_plugin")?.annotations?.idempotentHint, true);
       assert.equal(byName.get("ext_affiliate_route")?.annotations?.readOnlyHint, false);

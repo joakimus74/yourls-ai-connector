@@ -1,6 +1,17 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import {
+  RecoveryVaultError,
+  confirmRecoveryFiles,
+  parseImportArgv,
+  publicDelivery,
+  recoveryFingerprint,
+  resolveRecoveryDir,
+  runImport,
+  vaultRecord,
+  writeRecoveryFiles,
+} from "./recovery-vault.js";
 import { YourlsClient, type YourlsResult } from "./yourls-client.js";
 
 const READ: ToolAnnotations = {
@@ -73,6 +84,7 @@ const BUILTIN_ACTIONS = new Set([
   "rename-passkey",
   "set-password-login",
   "create-recovery-codes",
+  "confirm-recovery-saved",
   "create-passkey-link",
 ]);
 
@@ -388,6 +400,12 @@ function registerBuiltinTools(server: McpServer, client: YourlsClient): void {
           return textResult({ message: "arguments_json is not valid JSON." }, true);
         }
       }
+      if (action === "create-recovery-codes") {
+        return createRecoveryCodes(client, extra.output, process.env);
+      }
+      if (action === "confirm-recovery-saved") {
+        return confirmRecoverySaved(client, extra.fingerprint ?? "", process.env);
+      }
       return run(client, action, { ...extra, confirm_token, confirm_phrase });
     },
   );
@@ -684,7 +702,7 @@ function registerPasskeyTools(server: McpServer, client: YourlsClient): void {
     "list_passkeys",
     {
       title: "List passkeys",
-      description: "List passkeys for the signed-in account. Recovery codes are not included. Read-only.",
+      description: "List passkeys for the signed-in account. Includes whether the current recovery set is marked as saved in a vault. Recovery codes are not included. Read-only.",
       inputSchema: {},
       annotations: { ...READ, title: "List passkeys" },
     },
@@ -725,11 +743,30 @@ function registerPasskeyTools(server: McpServer, client: YourlsClient): void {
     "create_recovery_codes",
     {
       title: "Create recovery codes",
-      description: "Replace recovery codes and return the new ones once. Previous codes stop working. Show them to the user immediately.",
-      inputSchema: {},
+      description:
+        "Replace recovery codes. The default output is file: codes are written to a mode 0600 JSON file on the connector host, and this result contains only the path, count, and fingerprint. Import that file into a password manager or the agent vault. Never read the file into the chat, and never echo, quote, or paraphrase the codes. Then call confirm_recovery_codes_saved. output=vault also writes a 1Password CSV and a Bitwarden JSON file. output=inline puts the codes in this result and therefore in the transcript; do not use it. Previous codes stop working.",
+      inputSchema: {
+        output: z
+          .enum(["inline", "file", "vault"])
+          .optional()
+          .describe("file is the default. vault adds 1Password and Bitwarden files. inline returns the codes and must not be used."),
+      },
       annotations: { ...OVERWRITE, title: "Create recovery codes" },
     },
-    async () => run(client, "create-recovery-codes", {}),
+    async ({ output }) => createRecoveryCodes(client, output, process.env),
+  );
+  server.registerTool(
+    "confirm_recovery_codes_saved",
+    {
+      title: "Confirm recovery codes saved",
+      description:
+        "Call this only after the recovery file is stored in a vault. It deletes the temporary file and marks the set as saved. Pass the fingerprint from create_recovery_codes, never the codes. Safe to call again for the same set.",
+      inputSchema: {
+        fingerprint: z.string().describe("Fingerprint from create_recovery_codes. This is not a recovery code."),
+      },
+      annotations: { ...setting, title: "Confirm recovery codes saved" },
+    },
+    async ({ fingerprint }) => confirmRecoverySaved(client, fingerprint, process.env),
   );
   server.registerTool(
     "create_passkey_link",
@@ -833,6 +870,153 @@ function uniqueName(name: string, used: Set<string>): string {
   }
   used.add(candidate);
   return candidate;
+}
+
+async function createRecoveryCodes(
+  client: YourlsClient,
+  output: string | undefined,
+  env: NodeJS.ProcessEnv,
+): Promise<ToolResult> {
+  const mode = output === undefined || output === "" ? "file" : output;
+  if (mode !== "inline" && mode !== "file" && mode !== "vault") {
+    return textResult({ message: "output must be inline, file, or vault." }, true);
+  }
+  let dir = "";
+  let importArgv: string[] | null = null;
+  if (mode !== "inline") {
+    try {
+      dir = resolveRecoveryDir(env);
+      importArgv = parseImportArgv(env.YOURLS_RECOVERY_IMPORT_ARGV);
+    } catch (error) {
+      const message = error instanceof RecoveryVaultError ? error.message : "The vault settings are not valid.";
+      return textResult({ message }, true);
+    }
+  }
+  let result: YourlsResult;
+  try {
+    result = await client.call("create-recovery-codes");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The YOURLS request failed.";
+    return textResult({ message }, true);
+  }
+  if (!result.ok) {
+    const body = { ...present(result) };
+    delete body.codes;
+    return textResult(body, true);
+  }
+  const codes = Array.isArray(result.data.codes) ? result.data.codes.filter((item): item is string => typeof item === "string") : [];
+  if (codes.length < 1 || codes.some((code) => !/^[a-z0-9-]{8,80}$/i.test(code))) {
+    return textResult({ message: "YOURLS did not return recovery codes." }, true);
+  }
+  const computed = recoveryFingerprint(codes);
+  const given = typeof result.data.fingerprint === "string" ? result.data.fingerprint.toLowerCase() : "";
+  if (given !== "" && given !== computed) {
+    return textResult({ message: "The recovery fingerprint did not match the codes. Nothing was written." }, true);
+  }
+  const fingerprint = given || computed;
+  const username = typeof result.data.user === "string" && /^[A-Za-z0-9._-]{1,60}$/.test(result.data.user) ? result.data.user : "user";
+  const createdAt = typeof result.data.created_at === "number" ? result.data.created_at : Math.floor(Date.now() / 1000);
+  const record = vaultRecord({ username, siteUrl: client.siteUrl(), codes, createdAt, fingerprint });
+  if (mode === "inline") {
+    return textResult(
+      publicDelivery({
+        output: "inline",
+        files: [],
+        count: codes.length,
+        fingerprint,
+        createdAt: record.created_at,
+        username,
+        siteUrl: record.site_url,
+        importResult: null,
+        codes,
+      }),
+      false,
+    );
+  }
+  try {
+    const files = await writeRecoveryFiles({ dir, output: mode, record });
+    let importResult: { attempted: boolean; ok?: boolean; exitCode?: number | null } = { attempted: false };
+    if (importArgv) {
+      try {
+        const imported = await runImport(importArgv, `${JSON.stringify(record, null, 2)}\n`);
+        importResult = { attempted: true, ok: imported.ok, exitCode: imported.exitCode };
+      } catch {
+        importResult = { attempted: true, ok: false, exitCode: null };
+      }
+    }
+    return textResult(
+      publicDelivery({
+        output: mode,
+        files,
+        count: codes.length,
+        fingerprint,
+        createdAt: record.created_at,
+        username,
+        siteUrl: record.site_url,
+        importResult,
+      }),
+      false,
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The recovery file could not be written.";
+    return textResult({ message: redactSecrets(message, codes) }, true);
+  }
+}
+
+async function confirmRecoverySaved(client: YourlsClient, fingerprint: string, env: NodeJS.ProcessEnv): Promise<ToolResult> {
+  let dir = "";
+  try {
+    dir = resolveRecoveryDir(env);
+  } catch (error) {
+    const message = error instanceof RecoveryVaultError ? error.message : "The vault directory is not valid.";
+    return textResult({ message }, true);
+  }
+  let marked: YourlsResult;
+  try {
+    marked = await client.call("confirm-recovery-saved", { fingerprint });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The YOURLS request failed.";
+    return textResult({ message }, true);
+  }
+  if (!marked.ok) {
+    return textResult(present(marked), true);
+  }
+  try {
+    const files = await confirmRecoveryFiles(dir, fingerprint.toLowerCase());
+    return textResult(
+      {
+        ok: true,
+        fingerprint: fingerprint.toLowerCase(),
+        vault_saved_at: marked.data.vault_saved_at ?? null,
+        files_removed: files.removed,
+        files_already_gone: files.missing,
+        message: "The recovery codes are marked as saved. The temporary file was deleted. Do not repeat the codes.",
+      },
+      false,
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The temporary file could not be removed.";
+    return textResult(
+      {
+        ok: true,
+        fingerprint: fingerprint.toLowerCase(),
+        vault_saved_at: marked.data.vault_saved_at ?? null,
+        files_removed: 0,
+        message,
+      },
+      false,
+    );
+  }
+}
+
+function redactSecrets(message: string, codes: string[]): string {
+  let safe = message;
+  for (const code of codes) {
+    if (code !== "") {
+      safe = safe.split(code).join("[redacted]");
+    }
+  }
+  return safe;
 }
 
 async function run(

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { createServer, type Server } from "node:http";
+import { recoveryFingerprint } from "../src/recovery-vault.js";
 
 export interface MockRequest {
   action: string;
@@ -110,6 +111,28 @@ function respond(action: string, params: URLSearchParams): { statusCode: number;
         confirmation: { token: "issued-token", summary: "Install the plugin." },
       },
     };
+  }
+  if (action === "create-recovery-codes") {
+    const codes = ["abcd-efgh-ijkl-mnop", "wxyz-2345-6789-abcd"];
+    return {
+      statusCode: 200,
+      body: {
+        message: "success",
+        statusCode: 200,
+        codes,
+        count: codes.length,
+        fingerprint: recoveryFingerprint(codes),
+        created_at: 1_700_000_000,
+        user: "admin",
+      },
+    };
+  }
+  if (action === "confirm-recovery-saved") {
+    const fingerprint = params.get("fingerprint") ?? "";
+    if (!/^[a-f0-9]{64}$/.test(fingerprint)) {
+      return { statusCode: 400, body: { message: "The fingerprint is not valid.", statusCode: 400, errorCode: "400" } };
+    }
+    return { statusCode: 200, body: { message: "success", statusCode: 200, fingerprint, vault_saved_at: 1_700_000_100 } };
   }
   if (action === "affiliate-route") {
     return { statusCode: 200, body: { message: "success", statusCode: 200, routed: params.get("keyword") } };

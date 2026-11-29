@@ -38,6 +38,10 @@ export class YourlsClient {
     return new URL(this.config.apiUrl).host;
   }
 
+  siteUrl(): string {
+    return this.config.baseUrl;
+  }
+
   async call(
     action: string,
     params: Record<string, string | number | boolean | undefined> = {},

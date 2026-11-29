@@ -201,7 +201,7 @@ function registerBuiltinTools(server: McpServer, client: YourlsClient): void {
       inputSchema: {
         keyword: z.string().describe("Existing keyword."),
         format: z.enum(["svg", "png"]).optional().describe("Default svg."),
-        style: z.string().optional().describe("Style id from list_qr_styles, such as plain, jus, or helsingborg."),
+        style: z.string().optional().describe("Style id from list_qr_styles, such as plain, navy, wine, light-blue, or rose."),
         scale: z.number().int().min(1).max(12).optional(),
         margin: z.number().int().min(2).max(8).optional().describe("Quiet zone in modules. Default 4."),
         ecc: z.enum(["L", "M", "Q", "H"]).optional().describe("Error correction. Default M."),
@@ -387,7 +387,7 @@ function registerQrStyleTools(server: McpServer, client: YourlsClient): void {
     "list_qr_styles",
     {
       title: "List QR styles",
-      description: "List Plain, JUS, Helsingborg, and custom QR styles, with contrast ratios. Read-only.",
+      description: "List built-in and custom QR styles, with contrast ratios. Read-only.",
       inputSchema: {},
       annotations: { ...READ, title: "List QR styles" },
     },

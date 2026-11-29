@@ -61,6 +61,13 @@ const BUILTIN_ACTIONS = new Set([
   "set-affiliate-market",
   "list-affiliate-links",
   "set-link-affiliate",
+  "list-themes",
+  "get-theme",
+  "install-theme",
+  "activate-theme",
+  "delete-theme",
+  "get-front-page",
+  "set-front-page",
 ]);
 
 type ToolContent = { type: "text"; text: string };
@@ -219,6 +226,7 @@ function registerBuiltinTools(server: McpServer, client: YourlsClient): void {
 
   registerQrStyleTools(server, client);
   registerAffiliateTools(server, client);
+  registerFrontTools(server, client);
 
   server.registerTool(
     "list_plugins",
@@ -564,6 +572,97 @@ function registerAffiliateTools(server: McpServer, client: YourlsClient): void {
       annotations: { ...setting, title: "Set link affiliate" },
     },
     async (args) => run(client, "set-link-affiliate", args),
+  );
+}
+
+function registerFrontTools(server: McpServer, client: YourlsClient): void {
+  const setting = {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  } as const;
+  server.registerTool(
+    "list_themes",
+    {
+      title: "List themes",
+      description: "List front-page themes and their contrast ratios. Read-only.",
+      inputSchema: {},
+      annotations: { ...READ, title: "List themes" },
+    },
+    async () => run(client, "list-themes", {}),
+  );
+  server.registerTool(
+    "get_theme",
+    {
+      title: "Get theme",
+      description: "Read one theme, including whether its text contrast is at least 7:1. Read-only.",
+      inputSchema: { id: z.string() },
+      annotations: { ...READ, title: "Get theme" },
+    },
+    async ({ id }) => run(client, "get-theme", { id }),
+  );
+  server.registerTool(
+    "install_theme",
+    {
+      title: "Install theme",
+      description: "Save a theme from manifest_json. Refused when text, button, or link contrast is below 7:1. Needs user approval.",
+      inputSchema: {
+        id: z.string().optional(),
+        name: z.string().optional(),
+        manifest_json: z.string().describe("JSON theme manifest with a colors object."),
+        css: z.string().optional().describe("Optional extra CSS. Remote imports are removed."),
+        logo_svg: z.string().optional(),
+      },
+      annotations: { ...CREATE, title: "Install theme" },
+    },
+    async (args) => run(client, "install-theme", args),
+  );
+  server.registerTool(
+    "activate_theme",
+    {
+      title: "Activate theme",
+      description: "Use a theme for the front page and the login page. Refused below 7:1. Needs user approval.",
+      inputSchema: { id: z.string() },
+      annotations: { ...setting, title: "Activate theme" },
+    },
+    async ({ id }) => run(client, "activate-theme", { id }),
+  );
+  server.registerTool(
+    "delete_theme",
+    {
+      title: "Delete theme",
+      description: "Delete a custom theme. Built-in themes cannot be deleted.",
+      inputSchema: { id: z.string() },
+      annotations: { ...OVERWRITE, title: "Delete theme" },
+    },
+    async ({ id }) => run(client, "delete-theme", { id }),
+  );
+  server.registerTool(
+    "get_front_page",
+    {
+      title: "Get front page",
+      description: "Read the public front page settings. Read-only.",
+      inputSchema: {},
+      annotations: { ...READ, title: "Get front page" },
+    },
+    async () => run(client, "get-front-page", {}),
+  );
+  server.registerTool(
+    "set_front_page",
+    {
+      title: "Set front page",
+      description: "Change the front page text, links, shorten form, or https redirect. The shorten form stays off unless shorten is users. Needs user approval.",
+      inputSchema: {
+        mode: z.enum(["page", "redirect"]).optional(),
+        redirect_url: z.string().optional(),
+        shorten: z.enum(["off", "users"]).optional(),
+        texts_json: z.string().optional(),
+        links_json: z.string().optional(),
+      },
+      annotations: { ...setting, title: "Set front page" },
+    },
+    async (args) => run(client, "set-front-page", args),
   );
 }
 

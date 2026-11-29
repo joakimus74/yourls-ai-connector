@@ -95,6 +95,11 @@ describe("MCP tools", () => {
       assert.equal(byName.get("set_link_affiliate")?.annotations?.destructiveHint, false);
       assert.equal(byName.get("set_affiliate_market")?.annotations?.readOnlyHint, false);
       assert.match(byName.get("set_affiliate_settings")?.description ?? "", /auto_seconds/);
+      assert.equal(byName.get("list_themes")?.annotations?.readOnlyHint, true);
+      assert.equal(byName.get("install_theme")?.annotations?.readOnlyHint, false);
+      assert.equal(byName.get("install_theme")?.annotations?.destructiveHint, false);
+      assert.equal(byName.get("delete_theme")?.annotations?.destructiveHint, true);
+      assert.match(byName.get("install_theme")?.description ?? "", /7:1/);
       assert.match(byName.get("create_qr_code")?.description ?? "", /list_qr_styles/);
       assert.equal(byName.get("uninstall_plugin")?.annotations?.idempotentHint, true);
       assert.equal(byName.get("ext_affiliate_route")?.annotations?.readOnlyHint, false);

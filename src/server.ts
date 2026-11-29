@@ -55,6 +55,12 @@ const BUILTIN_ACTIONS = new Set([
   "delete-qr-style",
   "set-default-qr-style",
   "set-link-qr-style",
+  "get-affiliate-settings",
+  "set-affiliate-settings",
+  "list-affiliate-markets",
+  "set-affiliate-market",
+  "list-affiliate-links",
+  "set-link-affiliate",
 ]);
 
 type ToolContent = { type: "text"; text: string };
@@ -212,6 +218,7 @@ function registerBuiltinTools(server: McpServer, client: YourlsClient): void {
   );
 
   registerQrStyleTools(server, client);
+  registerAffiliateTools(server, client);
 
   server.registerTool(
     "list_plugins",
@@ -467,6 +474,96 @@ function registerQrStyleTools(server: McpServer, client: YourlsClient): void {
       },
     },
     async (args) => run(client, "set-link-qr-style", args),
+  );
+}
+
+function registerAffiliateTools(server: McpServer, client: YourlsClient): void {
+  const setting = {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  } as const;
+  server.registerTool(
+    "get_affiliate_settings",
+    {
+      title: "Get affiliate settings",
+      description: "Read disclosure mode, texts, theme, and the public disclosure page URL. Read-only.",
+      inputSchema: {},
+      annotations: { ...READ, title: "Get affiliate settings" },
+    },
+    async () => run(client, "get-affiliate-settings", {}),
+  );
+  server.registerTool(
+    "set_affiliate_settings",
+    {
+      title: "Set affiliate settings",
+      description:
+        "Change disclosure mode (never, always, or first), locale switching, theme, or texts. Automatic continuation is off unless auto_seconds is between 5 and 30, and it can be paused. Needs user approval.",
+      inputSchema: {
+        mode: z.enum(["never", "always", "first"]).optional(),
+        auto_seconds: z.number().int().min(0).max(30).optional().describe("0 off, or 5 to 30."),
+        locale_switch: z.enum(["0", "1"]).optional().describe("1 switches an Amazon product using Accept-Language."),
+        theme: z.string().optional().describe("Theme id. Neutral is the public default."),
+        logo_svg: z.string().optional().describe("Optional logo SVG. Scripts are removed."),
+        texts_json: z.string().optional().describe("JSON object with sv and en copy."),
+      },
+      annotations: { ...setting, title: "Set affiliate settings" },
+    },
+    async (args) => run(client, "set-affiliate-settings", args),
+  );
+  server.registerTool(
+    "list_affiliate_markets",
+    {
+      title: "List affiliate marketplaces",
+      description: "List marketplaces and the affiliate tag configured for each. Read-only.",
+      inputSchema: {},
+      annotations: { ...READ, title: "List affiliate marketplaces" },
+    },
+    async () => run(client, "list-affiliate-markets", {}),
+  );
+  server.registerTool(
+    "set_affiliate_market",
+    {
+      title: "Set affiliate marketplace",
+      description:
+        "Set the affiliate tag for a marketplace such as amazon-se, amazon-com, or amazon-de. Send hosts to add a custom marketplace. A template must be https and contain {url} and {tag}. Needs user approval.",
+      inputSchema: {
+        id: z.string().describe("Marketplace id."),
+        tag: z.string().optional().describe("Affiliate tag. Empty clears it."),
+        hosts: z.string().optional().describe("Comma-separated hosts for a custom marketplace."),
+        label: z.string().optional(),
+        mode: z.enum(["param", "template"]).optional(),
+        tag_param: z.string().optional(),
+        template: z.string().optional(),
+        locale: z.string().optional(),
+      },
+      annotations: { ...setting, title: "Set affiliate marketplace" },
+    },
+    async (args) => run(client, "set-affiliate-market", args),
+  );
+  server.registerTool(
+    "list_affiliate_links",
+    {
+      title: "List affiliate links",
+      description: "List keywords that add an affiliate tag. Tagging is off until a keyword is enabled. Read-only.",
+      inputSchema: {},
+      annotations: { ...READ, title: "List affiliate links" },
+    },
+    async () => run(client, "list-affiliate-links", {}),
+  );
+  server.registerTool(
+    "set_link_affiliate",
+    {
+      title: "Set link affiliate",
+      description: "Turn affiliate tagging on or off for one existing keyword. The default for every link is off. Needs user approval.",
+      inputSchema: {
+        keyword: z.string().describe("Existing keyword."),
+        enabled: z.enum(["0", "1"]).optional().describe("1 on, 0 off. Default 1."),
+      },
+      annotations: { ...setting, title: "Set link affiliate" },
+    },
+    async (args) => run(client, "set-link-affiliate", args),
   );
 }
 

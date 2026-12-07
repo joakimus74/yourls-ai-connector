@@ -1,0 +1,5 @@
+tests/ export-ignore
+.github/ export-ignore
+mcp/node_modules/ export-ignore
+mcp/dist/ export-ignore
+mcp/dist-test/ export-ignore

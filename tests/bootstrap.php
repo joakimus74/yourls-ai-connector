@@ -16,3 +16,20 @@ function check(bool $condition, string $message): void
     $failures++;
     echo "FAIL {$message}\n";
 }
+
+if (!function_exists('yourls_get_option')) {
+    function yourls_get_option(string $name): mixed
+    {
+        return $GLOBALS['test_options'][$name] ?? false;
+    }
+    function yourls_add_option(string $name, mixed $value): bool
+    {
+        $GLOBALS['test_options'][$name] = $value;
+        return true;
+    }
+    function yourls_update_option(string $name, mixed $value): bool
+    {
+        $GLOBALS['test_options'][$name] = $value;
+        return true;
+    }
+}

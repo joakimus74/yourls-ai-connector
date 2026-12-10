@@ -308,3 +308,9 @@ Servern lyssnar på `127.0.0.1` om du inte sätter `AI_CONNECTOR_HTTP_TOKEN`. S�
 ### Begränsningar på webbhotell
 
 Inget shell används. Installation kräver att tilläggsmappen är skrivbar, att PHP har `zip`, och att antingen `curl` eller `allow_url_fopen` kan hämta HTTPS. Vissa webbhotell blockerar utgående anrop. Då kan tillägg som redan ligger i `user/plugins` fortfarande aktiveras, men inte hämtas. Se `REPORT.md`.
+
+## How AI was used
+
+This project was built with heavy AI assistance, using Cursor cloud agents between November and December 2026. The exact model version for each change was not recorded. I (Joakim Uppsäll-Sjögren) decided what it should do, wrote the requirements, including the accessibility goals, and tested it on my own live YOURLS install. Most of the code, tests and documentation were written by the AI agents, which is why the commits are by `Cursor Agent`. Every change was checked against the automated tests before it was published.
+
+If you find a bug or a security issue, please open an issue.

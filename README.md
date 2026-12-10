@@ -1,5 +1,7 @@
 # YOURLS AI Connector
 
+[![Listed in Awesome YOURLS!](https://img.shields.io/badge/Awesome-YOURLS-C5A3BE)](https://github.com/YOURLS/awesome-yourls/)
+
 An open-source connector that lets an AI assistant manage a [YOURLS](https://yourls.org) install. It has two parts:
 
 - a **YOURLS plugin** that adds the API actions core does not ship

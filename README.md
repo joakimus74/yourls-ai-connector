@@ -51,7 +51,7 @@ Direct requests for the plugin folder are denied by `.htaccess`. YOURLS includes
 
 ## Upgrade and uninstall
 
-Replace a plugin folder to upgrade. `vendor/` is already in the folder when the plugin has one. Settings, passkeys, recovery-code hashes, themes, and link-check records stay in the YOURLS database. Deactivating or uninstalling a plugin does not delete them. If password sign-in was turned off and the passkeys plugin is removed, the password form works again because the filter that hides it is gone. While that plugin is still active, `define('YOURLS_PASSKEY_PASSWORD_LOGIN', true);` in `user/config.php` forces the password form on.
+Replace a plugin folder, replace this directory, or pull the latest commit, to upgrade. `vendor/` is already in the folder when the plugin has one, and it is already included when this plugin needs a library. Settings, passkeys, recovery-code hashes, themes, and link-check records stay in the YOURLS database. Deactivating, uninstalling, or deleting a plugin does not delete them. If password sign-in was turned off and the passkeys plugin is removed, the password form works again because the filter that hides it is gone. Deactivate that plugin and the password form returns. While that plugin is still active, `define('YOURLS_PASSKEY_PASSWORD_LOGIN', true);` in `user/config.php` forces the password form on. If password sign-in was turned off, put that same line in `user/config.php` before removing [Passkeys](https://github.com/joakimus74/yourls-passkeys).
 
 ## Cache
 
@@ -247,10 +247,6 @@ docs/companion-plugins.md
 SECURITY.md
 ```
 
-## Upgrade and uninstall
-
-Replace this directory, or pull the latest commit, to upgrade. When this plugin needs a library, `vendor/` is already included. Settings stay in the YOURLS database. Deactivating or deleting the plugin does not delete those settings. If password sign-in was turned off, put `define('YOURLS_PASSKEY_PASSWORD_LOGIN', true);` in `user/config.php` before removing [Passkeys](https://github.com/joakimus74/yourls-passkeys), or deactivate that plugin and the password form returns.
-
 ## Security
 
 This plugin can install PHP on the YOURLS server. Treat the MCP process and the YOURLS signature token as admin credentials.
@@ -338,7 +334,7 @@ Direkta anrop till tilläggsmappen nekas av `.htaccess`. YOURLS läser in tillä
 
 ### Uppgradera och avinstallera
 
-Byt ut en tilläggsmapp för att uppgradera. `vendor/` ligger redan i mappen när tillägget har en sådan. Inställningar, passkeys, hashvärden för återställningskoder, teman och poster från länkkontroll ligger kvar i YOURLS-databasen. Att avaktivera eller avinstallera ett tillägg raderar dem inte. Om inloggning med lösenord var avstängd och tillägget Passkeys tas bort, fungerar lösenordsformuläret igen, eftersom filtret som gömmer det är borta. Medan det tillägget fortfarande är aktivt tvingar `define('YOURLS_PASSKEY_PASSWORD_LOGIN', true);` i `user/config.php` fram lösenordsformuläret.
+Byt ut en tilläggsmapp, byt ut den här katalogen, eller hämta senaste commit, för att uppgradera. `vendor/` ligger redan i mappen när tillägget har en sådan, och den är redan med när det här tillägget behöver ett bibliotek. Inställningar, passkeys, hashvärden för återställningskoder, teman och poster från länkkontroll ligger kvar i YOURLS-databasen. Att avaktivera, avinstallera eller radera ett tillägg raderar dem inte. Om inloggning med lösenord var avstängd och tillägget Passkeys tas bort, fungerar lösenordsformuläret igen, eftersom filtret som gömmer det är borta. Avaktivera det tillägget så kommer lösenordsformuläret tillbaka. Medan det tillägget fortfarande är aktivt tvingar `define('YOURLS_PASSKEY_PASSWORD_LOGIN', true);` i `user/config.php` fram lösenordsformuläret. Om inloggning med lösenord var avstängd, lägg samma rad i `user/config.php` innan du tar bort [Passkeys](https://github.com/joakimus74/yourls-passkeys).
 
 ### Cache
 
@@ -533,10 +529,6 @@ tests/integration/       Docker checks
 docs/companion-plugins.md
 SECURITY.md
 ```
-
-### Uppgradera och avinstallera
-
-Byt ut den här katalogen, eller hämta senaste commit, för att uppgradera. När det här tillägget behöver ett bibliotek är `vendor/` redan med. Inställningarna ligger kvar i YOURLS-databasen. Att avaktivera eller radera tillägget raderar inte de inställningarna. Om inloggning med lösenord var avstängd, lägg `define('YOURLS_PASSKEY_PASSWORD_LOGIN', true);` i `user/config.php` innan du tar bort [Passkeys](https://github.com/joakimus74/yourls-passkeys), eller avaktivera det tillägget så kommer lösenordsformuläret tillbaka.
 
 ### Säkerhet
 
